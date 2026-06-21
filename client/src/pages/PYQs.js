@@ -29,6 +29,7 @@ const PYQs = () => {
   const [selectedDepartment, setSelectedDepartment] = useState("");
   const [selectedSemester, setSelectedSemester] = useState("");
   const [selectedSubject, setSelectedSubject] = useState("");
+  const [sortBy, setSortBy] = useState("newest");
 
   const universities = ["Select University", "LPU", "DU", "JNU"];
   const [showScroll, setShowScroll] = useState(false);
@@ -57,14 +58,30 @@ const PYQs = () => {
     return [...new Set(samplePapers.filter(paper => paper.university === selectedUniversity && paper.department === selectedDepartment && paper.semester === selectedSemester).map(paper => paper.subject))];
   }, [selectedUniversity, selectedDepartment, selectedSemester]);
 
-  // Filter papers based on selected options
-  const filteredPapers = samplePapers.filter(
-    (paper) =>
-      paper.university === selectedUniversity &&
-      paper.department === selectedDepartment &&
-      paper.semester === selectedSemester &&
-      paper.subject === selectedSubject
-  );
+  const filteredAndSortedPapers = useMemo(() => {
+    const filtered = samplePapers.filter(
+      (paper) =>
+        paper.university === selectedUniversity &&
+        paper.department === selectedDepartment &&
+        paper.semester === selectedSemester &&
+        paper.subject === selectedSubject
+    );
+
+    return [...filtered].sort((a, b) => {
+      switch (sortBy) {
+        case "newest":
+          return new Date(b.date) - new Date(a.date);
+        case "oldest":
+          return new Date(a.date) - new Date(b.date);
+        case "subject-asc":
+          return (a.subject || "").localeCompare(b.subject || "");
+        case "subject-desc":
+          return (b.subject || "").localeCompare(a.subject || "");
+        default:
+          return 0;
+      }
+    });
+  }, [selectedUniversity, selectedDepartment, selectedSemester, selectedSubject, sortBy]);
 
   const areFiltersSelected = selectedUniversity && selectedDepartment && selectedSubject && selectedSemester;
 
@@ -100,7 +117,7 @@ const scrollToTop = () => {
         selectedDepartment,
         selectedSemester,
         selectedSubject,
-        papers: filteredPapers,
+        papers: filteredAndSortedPapers,
       },
       { responseType: 'blob' }
     );
@@ -208,25 +225,43 @@ const scrollToTop = () => {
                   Semester, {selectedDepartment} Department, {selectedUniversity}
                 </h2>
 
-                {filteredPapers.length > 0 ? (
-                  <motion.div
-                    className="pyqs-download-row"
-                    variants={fadeInUp}
-                  >
-                    <button className="pyqs-download-btn" onClick={() => downloadPyqPdf()} type="button">
-                      ⬇️ Download PYQ Analysis PDF
-                    </button>
-                  </motion.div>
+                {filteredAndSortedPapers.length > 0 ? (
+                  <>
+                    <motion.div className="pyqs-sort-row" variants={fadeInUp}>
+                      <div className="form-group">
+                        <label htmlFor="sort-by">Sort By</label>
+                        <select
+                          id="sort-by"
+                          value={sortBy}
+                          onChange={(e) => setSortBy(e.target.value)}
+                        >
+                          <option value="newest">Newest First</option>
+                          <option value="oldest">Oldest First</option>
+                          <option value="subject-asc">Subject Name (A-Z)</option>
+                          <option value="subject-desc">Subject Name (Z-A)</option>
+                        </select>
+                      </div>
+                    </motion.div>
+
+                    <motion.div
+                      className="pyqs-download-row"
+                      variants={fadeInUp}
+                    >
+                      <button className="pyqs-download-btn" onClick={() => downloadPyqPdf()} type="button">
+                        ⬇️ Download PYQ Analysis PDF
+                      </button>
+                    </motion.div>
+                  </>
                 ) : null}
 
-                {filteredPapers.length > 0 ? (
+                {filteredAndSortedPapers.length > 0 ? (
                   <motion.div
                     className="pyqs-cards-grid"
                     variants={staggerChildren}
                     initial="hidden"
                     animate="visible"
                   >
-                    {filteredPapers.map((paper) => (
+                    {filteredAndSortedPapers.map((paper) => (
                       <motion.div
                         key={paper.id}
                         className="pyq-card"
