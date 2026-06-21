@@ -63,6 +63,12 @@
   font-weight: 600;
 }
 
+.pyqs-sort-row {
+  display: flex;
+  justify-content: center;
+  margin: 1rem 0;
+}
+
 .pyqs-download-row {
   display: flex;
   justify-content: center;
